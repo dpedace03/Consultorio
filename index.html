@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="app-title-tag">Sistema de Gestión - Consultorio Psicológico</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Montserrat:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #8ecae6;
+            --secondary-color: #219ebc;
+            --text-color: #2b2d42;
+            --bg-color: #f4f7f6;
+            --card-bg-color: #ffffff;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --font-size: 16px;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            font-size: var(--font-size);
+            transition: all 0.3s ease;
+        }
+        .navbar-custom {
+            background-color: var(--primary-color);
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+        }
+        .navbar-custom .navbar-brand, .navbar-custom .nav-link, .navbar-custom .btn-outline-light {
+            color: var(--text-color) !important;
+            border-color: rgba(0,0,0,0.2) !important;
+        }
+        .sidebar-custom {
+            background-color: var(--secondary-color);
+            min-height: calc(100vh - 56px);
+            box-shadow: 2px 0 10px rgba(0,0,0,0.03);
+        }
+        .sidebar-custom .nav-link {
+            color: var(--text-color);
+            opacity: 0.85;
+            border-radius: 0.5rem;
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+        .sidebar-custom .nav-link:hover, .sidebar-custom .nav-link.active {
+            color: var(--text-color);
+            opacity: 1;
+            background-color: rgba(255, 255, 255, 0.35);
+        }
+        .card {
+            background-color: var(--card-bg-color);
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            color: var(--text-color);
+        }
+        .card-header-custom {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            font-weight: 600;
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
+        }
+        .table-pastel {
+            --bs-table-bg: var(--card-bg-color);
+            --bs-table-color: var(--text-color);
+        }
+        .table-pastel th {
+            background-color: rgba(0,0,0,0.03);
+            color: var(--text-color);
+            cursor: pointer;
+        }
+        .badge-pastel-confirmado { background-color: #b7e4c7; color: #1b4332; }
+        .badge-pastel-pendiente { background-color: #ffe5ec; color: #590d22; }
+        .badge-pastel-completado { background-color: #d8f3dc; color: #081c15; }
+        .badge-pastel-cancelado { background-color: #f8d7da; color: #842029; }
+        .badge-pastel-tipo { background-color: #e2e2e2; color: #333333; }
+        .badge-pastel-patologia { background-color: #e0aaff; color: #3c096c; }
+        .btn-pastel-primary {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            border: none;
+            font-weight: 500;
+        }
+        .btn-whatsapp { background-color: #25D366; color: white; border: none; }
+        .btn-whatsapp:hover { background-color: #1da851; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar Base -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top shadow-sm">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fa-solid fa-brain me-2"></i><span id="txt-header-title">Consultorio Psicológico</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item me-3" id="header-psycho-contact">
+                        <!-- Contacto rápido cargado dinámicamente -->
+                    </li>
+                    <li class="nav-item me-3 my-1 my-lg-0">
+                        <select id="role-selector" class="form-select form-select-sm border-0 shadow-sm fw-bold" onchange="switchRole(this.value)">
+                            <option value="admin">Panel Psicólogo (Admin)</option>
+                            <option value="patient">Panel Paciente</option>
+                        </select>
+                    </li>
+                    <li class="nav-item d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-light" onclick="exportBackup()"><i class="fa-solid fa-download me-1"></i> Backup JSON</button>
+                        <input type="file" id="importFile" style="display:none" onchange="importBackup(event)" accept=".json">
+                        <button class="btn btn-sm btn-outline-light" onclick="document.getElementById('importFile').click()"><i class="fa-solid fa-upload me-1"></i> Restaurar</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar Navegación -->
+            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block sidebar-custom collapse p-3">
+                <div class="position-sticky">
+                    <ul class="nav flex-column" id="menu-admin">
+                        <li class="nav-item"><a class="nav-link active" href="#" onclick="showSection('sec-pacientes')"><i class="fa-solid fa-user-group me-2"></i>Pacientes</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('sec-turnos-admin')"><i class="fa-solid fa-calendar-check me-2"></i>Gestión Turnos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('sec-historias')"><i class="fa-solid fa-file-medical me-2"></i>Historias Clínicas</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('sec-config')"><i class="fa-solid fa-sliders me-2"></i>Configuración</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('sec-stats-admin')"><i class="fa-solid fa-chart-pie me-2"></i>Estadísticas</a></li>
+                    </ul>
+                    <ul class="nav flex-column d-none" id="menu-patient">
+                        <li class="nav-item"><a class="nav-link active" href="#" onclick="showSection('sec-patient-portal')"><i class="fa-solid fa-calendar-days me-2"></i>Mis Turnos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('sec-stats-patient')"><i class="fa-solid fa-chart-line me-2"></i>Mis Estadísticas</a></li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Contenido Principal -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+                <!-- SECCIÓN PACIENTES -->
+                <section id="sec-pacientes" class="app-section">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                        <h2 class="h3 fw-bold">Gestión de Pacientes</h2>
+                        <button class="btn btn-pastel-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPaciente" onclick="resetPacienteForm()"><i class="fa-solid fa-plus me-1"></i>Nuevo Paciente</button>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4"><input type="text" id="search-paciente" class="form-control" placeholder="Buscar por Nombre, DNI u Obra Social..." oninput="renderPacientes()"></div>
+                        <div class="col-md-4"><select id="filter-tipo-paciente" class="form-select" onchange="renderPacientes()"><option value="">Todos los Tipos</option></select></div>
+                        <div class="col-md-4"><select id="filter-os-paciente" class="form-select" onchange="renderPacientes()"><option value="">Todas las Obras Sociales</option></select></div>
+                    </div>
+                    <div class="table-responsive card shadow-sm p-0">
+                        <table class="table table-hover table-pastel align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('pacientes', 'dni')">DNI <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'nombre')">Nombre <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'fechaNacimiento')">F. Nac. <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'obraSocial')">Obra Social <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'whatsapp')">WhatsApp <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'tipo')">Tipo <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('pacientes', 'patologia')">Patología <i class="fa-solid fa-sort"></i></th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-pacientes"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN TURNOS ADMIN -->
+                <section id="sec-turnos-admin" class="app-section d-none">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                        <h2 class="h3 fw-bold">Administración de Turnos</h2>
+                        <button class="btn btn-pastel-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTurno" onclick="resetTurnoForm()"><i class="fa-solid fa-plus me-1"></i>Nuevo Turno</button>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3"><input type="text" id="search-turno" class="form-control" placeholder="Buscar paciente..." oninput="renderTurnosAdmin()"></div>
+                        <div class="col-md-3"><select id="filter-estado-turno" class="form-select" onchange="renderTurnosAdmin()"><option value="">Todos los Estados</option></select></div>
+                        <div class="col-md-3"><input type="date" id="filter-fecha-turno" class="form-control" onchange="renderTurnosAdmin()"></div>
+                        <div class="col-md-3"><button class="btn btn-outline-secondary w-100" onclick="resetFilterTurnos()"><i class="fa-solid fa-filter-circle-xmark me-1"></i>Limpiar Filtros</button></div>
+                    </div>
+                    <div class="table-responsive card shadow-sm p-0">
+                        <table class="table table-hover table-pastel align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('turnos', 'fecha')">Fecha/Hora <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('turnos', 'pacienteNombre')">Paciente <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('turnos', 'tipo')">Consulta <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('turnos', 'costo')">Costo <i class="fa-solid fa-sort"></i></th>
+                                    <th onclick="sortTable('turnos', 'estado')">Estado <i class="fa-solid fa-sort"></i></th>
+                                    <th>WhatsApp</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-turnos-admin"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN HISTORIAS CLÍNICAS -->
+                <section id="sec-historias" class="app-section d-none">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                        <h2 class="h3 fw-bold">Historias Clínicas</h2>
+                        <button class="btn btn-pastel-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#modalHC" onclick="resetHCForm()"><i class="fa-solid fa-plus me-1"></i>Nueva Evolución</button>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><input type="text" id="search-hc" class="form-control" placeholder="Buscar por paciente o diagnóstico..." oninput="renderHC()"></div>
+                        <div class="col-md-6">
+                            <select id="sort-hc" class="form-select" onchange="renderHC()">
+                                <option value="fecha-desc">Más recientes primero</option>
+                                <option value="fecha-asc">Más antiguas primero</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="container-hc" class="row g-3"></div>
+                </section>
+
+                <!-- SECCIÓN CONFIGURACIÓN -->
+                <section id="sec-config" class="app-section d-none">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                        <h2 class="h3 fw-bold">Configuración del Sistema</h2>
+                        <button class="btn btn-success fw-bold shadow-sm" onclick="saveAllConfig()"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar Configuración</button>
+                    </div>
+                    
+                    <div class="row g-4">
+                        <!-- Datos del Psicólogo -->
+                        <div class="col-md-6">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header card-header-custom">Contacto y Datos del Profesional</div>
+                                <div class="card-body">
+                                    <div class="mb-3"><label class="form-label fw-semibold">Nombre Profesional</label><input type="text" id="cfg-psycho-name" class="form-control"></div>
+                                    <div class="mb-3"><label class="form-label fw-semibold">Matrícula Profesional</label><input type="text" id="cfg-psycho-mat" class="form-control"></div>
+                                    <div class="mb-3"><label class="form-label fw-semibold">Teléfono / WhatsApp</label><input type="tel" id="cfg-psycho-phone" class="form-control" placeholder="Ej: 5491122334455"></div>
+                                    <div class="mb-3"><label class="form-label fw-semibold">Email de Contacto</label><input type="email" id="cfg-psycho-email" class="form-control"></div>
+                                    <div class="mb-3"><label class="form-label fw-semibold">Dirección de Atención</label><input type="text" id="cfg-psycho-address" class="form-control"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipografía y Colores -->
+                        <div class="col-md-6">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header card-header-custom">Tipografía y Colores</div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Tipo de Letra (Fuente)</label>
+                                        <select id="cfg-font-family" class="form-select" onchange="updateCustomStyles()">
+                                            <option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Segoe UI (Predeterminado)</option>
+                                            <option value="'Roboto', sans-serif">Roboto</option>
+                                            <option value="'Open Sans', sans-serif">Open Sans</option>
+                                            <option value="'Montserrat', sans-serif">Montserrat</option>
+                                            <option value="'Poppins', sans-serif">Poppins</option>
+                                            <option value="'Lato', sans-serif">Lato</option>
+                                            <option value="'Inter', sans-serif">Inter</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Tamaño de Letra</label>
+                                        <select id="cfg-font-size" class="form-select" onchange="updateCustomStyles()">
+                                            <option value="14px">Chico (14px)</option>
+                                            <option value="16px" selected>Mediano (16px)</option>
+                                            <option value="18px">Grande (18px)</option>
+                                        </select>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-6 mb-2"><label class="form-label small">Color Principal</label><input type="color" id="cfg-color-primary" class="form-control form-control-color w-100" onchange="updateCustomStyles()"></div>
+                                        <div class="col-6 mb-2"><label class="form-label small">Color Secundario</label><input type="color" id="cfg-color-secondary" class="form-control form-control-color w-100" onchange="updateCustomStyles()"></div>
+                                        <div class="col-6 mb-2"><label class="form-label small">Color Texto</label><input type="color" id="cfg-color-text" class="form-control form-control-color w-100" onchange="updateCustomStyles()"></div>
+                                        <div class="col-6 mb-2"><label class="form-label small">Fondo Pantalla</label><input type="color" id="cfg-color-bg" class="form-control form-control-color w-100" onchange="updateCustomStyles()"></div>
+                                        <div class="col-12 mb-2"><label class="form-label small">Fondo de Cards</label><input type="color" id="cfg-color-card-bg" class="form-control form-control-color w-100" onchange="updateCustomStyles()"></div>
+                                    </div>
+                                    <div class="mb-3"><label class="form-label fw-semibold">Título del Sistema</label><input type="text" id="cfg-header-text" class="form-control" oninput="updateCustomStyles()"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Plantillas de Mensajes WhatsApp -->
+                        <div class="col-md-12">
+                            <div class="card shadow-sm">
+                                <div class="card-header card-header-custom">Plantillas de Mensaje WhatsApp por Estado</div>
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6"><label class="form-label fw-bold text-success">Confirmado</label><textarea id="msg-template-Confirmado" class="form-control" rows="2"></textarea></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold text-warning">Pendiente</label><textarea id="msg-template-Pendiente" class="form-control" rows="2"></textarea></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold text-primary">Completado</label><textarea id="msg-template-Completado" class="form-control" rows="2"></textarea></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold text-danger">Cancelado</label><textarea id="msg-template-Cancelado" class="form-control" rows="2"></textarea></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tablas Paramétricas -->
+                        <div class="col-md-12">
+                            <div class="card shadow-sm">
+                                <div class="card-header card-header-custom">Parámetros del Sistema</div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label fw-bold">Tipos de Paciente</label>
+                                            <div class="input-group mb-2">
+                                                <input type="text" id="add-tipo-paciente" class="form-control" placeholder="Ej: Niño, Adulto">
+                                                <button class="btn btn-pastel-primary" onclick="addParam('tiposPaciente', 'add-tipo-paciente')">Agregar</button>
+                                            </div>
+                                            <ul class="list-group" id="list-tipos-paciente"></ul>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label fw-bold">Patologías</label>
+                                            <div class="input-group mb-2">
+                                                <input type="text" id="add-patologia" class="form-control" placeholder="Ej: Ansiedad">
+                                                <button class="btn btn-pastel-primary" onclick="addParam('patologias', 'add-patologia')">Agregar</button>
+                                            </div>
+                                            <ul class="list-group" id="list-patologias"></ul>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label fw-bold">Tipos de Consulta</label>
+                                            <div class="input-group mb-2">
+                                                <input type="text" id="add-tipo-consulta" class="form-control" placeholder="Ej: Presencial">
+                                                <button class="btn btn-pastel-primary" onclick="addParam('tiposConsulta', 'add-tipo-consulta')">Agregar</button>
+                                            </div>
+                                            <ul class="list-group" id="list-tipos-consulta"></ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ESTADÍSTICAS ADMIN -->
+                <section id="sec-stats-admin" class="app-section d-none">
+                    <h2 class="h3 fw-bold pb-2 mb-3 border-bottom">Estadísticas Generales</h2>
+                    <div class="row g-4">
+                        <div class="col-md-6"><div class="card shadow-sm p-3"><h5 class="text-center">Turnos por Estado</h5><canvas id="chart-turnos-estado"></canvas></div></div>
+                        <div class="col-md-6"><div class="card shadow-sm p-3"><h5 class="text-center">Pacientes por Patología</h5><canvas id="chart-pacientes-patologia"></canvas></div></div>
+                    </div>
+                </section>
+
+                <!-- PORTAL PACIENTE -->
+                <section id="sec-patient-portal" class="app-section d-none">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                        <h2 class="h3 fw-bold">Portal del Paciente</h2>
+                        <button class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTurnoPaciente"><i class="fa-solid fa-calendar-plus me-1"></i>Agendar Turno</button>
+                    </div>
+                    
+                    <!-- Tarjeta de Contacto Psicólogo para Paciente -->
+                    <div class="card p-3 mb-3 bg-light border-start border-4 border-info shadow-sm" id="patient-psycho-card"></div>
+
+                    <div class="card p-3 mb-4 shadow-sm">
+                        <label class="form-label fw-bold">Seleccionar Paciente (Simulación de Sesión):</label>
+                        <select id="patient-session-select" class="form-select" onchange="renderPatientPortal()"></select>
+                    </div>
+
+                    <h4 class="mt-4 fw-semibold">Mis Turnos Próximos e Históricos</h4>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><select id="filter-patient-estado" class="form-select" onchange="renderPatientPortal()"><option value="">Todos los Estados</option></select></div>
+                        <div class="col-md-6"><select id="sort-patient-turnos" class="form-select" onchange="renderPatientPortal()"><option value="fecha-desc">Más Recientes Primero</option><option value="fecha-asc">Más Antiguos Primero</option></select></div>
+                    </div>
+                    <div class="table-responsive card shadow-sm p-0">
+                        <table class="table table-hover table-pastel align-middle mb-0">
+                            <thead><tr><th>Fecha/Hora</th><th>Modalidad</th><th>Costo</th><th>Estado</th><th>Acción</th></tr></thead>
+                            <tbody id="tbody-patient-turnos"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ESTADÍSTICAS PACIENTE -->
+                <section id="sec-stats-patient" class="app-section d-none">
+                    <h2 class="h3 fw-bold pb-2 mb-3 border-bottom">Mis Estadísticas de Asistencia</h2>
+                    <div class="row justify-content-center">
+                        <div class="col-md-6"><div class="card shadow-sm p-3"><h5 class="text-center">Histórico de Mis Asistencias</h5><canvas id="chart-patient-stats"></canvas></div></div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <div class="modal fade" id="modalPaciente" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Paciente</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="form-paciente" onsubmit="savePaciente(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="paciente-id">
+                        <div class="mb-2"><label class="form-label">DNI</label><input type="text" id="paciente-dni" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Nombre Completo</label><input type="text" id="paciente-nombre" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Fecha de Nacimiento</label><input type="date" id="paciente-nacimiento" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Obra Social</label><input type="text" id="paciente-os" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">WhatsApp</label><input type="tel" id="paciente-whatsapp" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Tipo Paciente</label><select id="paciente-tipo" class="form-select" required></select></div>
+                        <div class="mb-2"><label class="form-label">Patología Inicial</label><select id="paciente-patologia" class="form-select" required></select></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-pastel-primary">Guardar</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalTurno" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Turno</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="form-turno" onsubmit="saveTurnoAdmin(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="turno-id">
+                        <div class="mb-2"><label class="form-label">Paciente</label><select id="turno-paciente" class="form-select" required></select></div>
+                        <div class="mb-2"><label class="form-label">Fecha y Hora</label><input type="datetime-local" id="turno-fecha" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Tipo Consulta</label><select id="turno-tipo" class="form-select" required></select></div>
+                        <div class="mb-2"><label class="form-label">Costo ($)</label><input type="number" step="0.01" id="turno-costo" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Estado</label><select id="turno-estado" class="form-select" required></select></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-pastel-primary">Guardar</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalHC" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Evolución Médica</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="form-hc" onsubmit="saveHC(event)">
+                    <div class="modal-body">
+                        <div class="mb-2"><label class="form-label">Paciente</label><select id="hc-paciente" class="form-select" required></select></div>
+                        <div class="mb-2"><label class="form-label">Turno Asociado</label><select id="hc-turno" class="form-select"></select></div>
+                        <div class="mb-2"><label class="form-label">Evolución</label><textarea id="hc-observaciones" class="form-control" rows="4" required></textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-pastel-primary">Guardar</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalTurnoPaciente" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Agendar Turno</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="form-turno-paciente" onsubmit="saveTurnoPaciente(event)">
+                    <div class="modal-body">
+                        <div class="mb-2"><label class="form-label">Fecha y Hora</label><input type="datetime-local" id="patient-turno-fecha" class="form-control" required></div>
+                        <div class="mb-2"><label class="form-label">Modalidad</label><select id="patient-turno-tipo" class="form-select" required></select></div>
+                        <div class="mb-2"><label class="form-label">Costo estimado ($)</label><input type="number" step="0.01" id="patient-turno-costo" class="form-control" value="15000" required></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-success">Solicitar</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let defaultData = {
+            config: {
+                primaryColor: "#8ecae6",
+                secondaryColor: "#219ebc",
+                textColor: "#2b2d42",
+                bgColor: "#f4f7f6",
+                cardBgColor: "#ffffff",
+                fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+                fontSize: "16px",
+                headerText: "Consultorio Psicológico",
+                psychoContact: {
+                    name: "Lic. Licenciado/a",
+                    matricula: "M.N. 12345",
+                    phone: "5491100000000",
+                    email: "contacto@consultorio.com",
+                    address: "Av. Principal 123, CABA"
+                },
+                tiposPaciente: ["Niño", "Adolescente", "Adulto", "Tercera Edad"],
+                patologias: ["Ansiedad", "Depresión", "Estrés", "Autoestima"],
+                tiposConsulta: ["Presencial", "Online"],
+                estadosTurno: ["Pendiente", "Confirmado", "Completado", "Cancelado"],
+                msgTemplates: {
+                    Confirmado: "Hola {paciente}, te confirmamos tu turno para el día {fecha} a las {hora} hs (Modalidad: {tipo}). Costo: ${costo}. ¡Te esperamos!",
+                    Pendiente: "Hola {paciente}, recordá que tenés una solicitud de turno pendiente para el {fecha} a las {hora} hs.",
+                    Completado: "Hola {paciente}, gracias por asistir a tu sesión del {fecha}.",
+                    Cancelado: "Hola {paciente}, tu turno para el {fecha} a las {hora} hs ha sido cancelado."
+                }
+            },
+            pacientes: [
+                { id: 1, dni: "12345678", nombre: "Juan Pérez", fechaNacimiento: "1990-05-14", obraSocial: "OSDE", whatsapp: "5491122334455", tipo: "Adulto", patologia: "Ansiedad" }
+            ],
+            turnos: [
+                { id: 1, pacienteId: 1, fecha: "2026-08-15T10:00", tipo: "Presencial", costo: 15000, estado: "Confirmado" }
+            ],
+            historias: [
+                { id: 1, pacienteId: 1, turnoId: 1, fecha: "2026-08-01", observaciones: "Primera sesión." }
+            ]
+        };
+
+        let db = JSON.parse(localStorage.getItem('psycho_db_v3')) || defaultData;
+
+        let sortState = {
+            pacientes: { col: 'nombre', asc: true },
+            turnos: { col: 'fecha', asc: true }
+        };
+
+        function saveDB() {
+            localStorage.setItem('psycho_db_v3', JSON.stringify(db));
+            refreshAll();
+        }
+
+        function switchRole(role) {
+            if(role === 'admin') {
+                document.getElementById('menu-admin').classList.remove('d-none');
+                document.getElementById('menu-patient').classList.add('d-none');
+                showSection('sec-pacientes');
+            } else {
+                document.getElementById('menu-admin').classList.add('d-none');
+                document.getElementById('menu-patient').classList.remove('d-none');
+                showSection('sec-patient-portal');
+            }
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.app-section').forEach(sec => sec.classList.add('d-none'));
+            document.getElementById(sectionId).classList.remove('d-none');
+            document.querySelectorAll('#sidebar .nav-link').forEach(link => link.classList.remove('active'));
+            
+            if(sectionId === 'sec-stats-admin') renderStatsAdmin();
+            if(sectionId === 'sec-stats-patient') renderStatsPatient();
+            if(sectionId === 'sec-patient-portal') renderPatientPortal();
+        }
+
+        function refreshAll() {
+            loadConfigToInputs();
+            updateCustomStyles();
+            renderSelectOptions();
+            renderPacientes();
+            renderTurnosAdmin();
+            renderHC();
+            renderParamsList();
+            renderPsychoContact();
+        }
+
+        function loadConfigToInputs() {
+            document.getElementById('cfg-color-primary').value = db.config.primaryColor || '#8ecae6';
+            document.getElementById('cfg-color-secondary').value = db.config.secondaryColor || '#219ebc';
+            document.getElementById('cfg-color-text').value = db.config.textColor || '#2b2d42';
+            document.getElementById('cfg-color-bg').value = db.config.bgColor || '#f4f7f6';
+            document.getElementById('cfg-color-card-bg').value = db.config.cardBgColor || '#ffffff';
+            document.getElementById('cfg-header-text').value = db.config.headerText || 'Consultorio Psicológico';
+            document.getElementById('cfg-font-family').value = db.config.fontFamily || "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+            document.getElementById('cfg-font-size').value = db.config.fontSize || "16px";
+
+            const contact = db.config.psychoContact || {};
+            document.getElementById('cfg-psycho-name').value = contact.name || '';
+            document.getElementById('cfg-psycho-mat').value = contact.matricula || '';
+            document.getElementById('cfg-psycho-phone').value = contact.phone || '';
+            document.getElementById('cfg-psycho-email').value = contact.email || '';
+            document.getElementById('cfg-psycho-address').value = contact.address || '';
+
+            db.config.estadosTurno.forEach(est => {
+                const elem = document.getElementById(`msg-template-${est}`);
+                if(elem) elem.value = (db.config.msgTemplates && db.config.msgTemplates[est]) ? db.config.msgTemplates[est] : '';
+            });
+        }
+
+        function updateCustomStyles() {
+            const pColor = document.getElementById('cfg-color-primary').value;
+            const sColor = document.getElementById('cfg-color-secondary').value;
+            const tColor = document.getElementById('cfg-color-text').value;
+            const bgColor = document.getElementById('cfg-color-bg').value;
+            const cardBgColor = document.getElementById('cfg-color-card-bg').value;
+            const hText = document.getElementById('cfg-header-text').value;
+            const fontFam = document.getElementById('cfg-font-family').value;
+            const fontSiz = document.getElementById('cfg-font-size').value;
+
+            document.documentElement.style.setProperty('--primary-color', pColor);
+            document.documentElement.style.setProperty('--secondary-color', sColor);
+            document.documentElement.style.setProperty('--text-color', tColor);
+            document.documentElement.style.setProperty('--bg-color', bgColor);
+            document.documentElement.style.setProperty('--card-bg-color', cardBgColor);
+            document.documentElement.style.setProperty('--font-family', fontFam);
+            document.documentElement.style.setProperty('--font-size', fontSiz);
+            
+            document.getElementById('txt-header-title').innerText = hText;
+        }
+
+        function saveAllConfig() {
+            db.config.primaryColor = document.getElementById('cfg-color-primary').value;
+            db.config.secondaryColor = document.getElementById('cfg-color-secondary').value;
+            db.config.textColor = document.getElementById('cfg-color-text').value;
+            db.config.bgColor = document.getElementById('cfg-color-bg').value;
+            db.config.cardBgColor = document.getElementById('cfg-color-card-bg').value;
+            db.config.headerText = document.getElementById('cfg-header-text').value;
+            db.config.fontFamily = document.getElementById('cfg-font-family').value;
+            db.config.fontSize = document.getElementById('cfg-font-size').value;
+
+            db.config.psychoContact = {
+                name: document.getElementById('cfg-psycho-name').value,
+                matricula: document.getElementById('cfg-psycho-mat').value,
+                phone: document.getElementById('cfg-psycho-phone').value,
+                email: document.getElementById('cfg-psycho-email').value,
+                address: document.getElementById('cfg-psycho-address').value
+            };
+
+            db.config.estadosTurno.forEach(est => {
+                const elem = document.getElementById(`msg-template-${est}`);
+                if(elem) db.config.msgTemplates[est] = elem.value;
+            });
+
+            saveDB();
+            alert('¡Configuración de diseño y contacto guardada con éxito!');
+        }
+
+        function renderPsychoContact() {
+            const contact = db.config.psychoContact || {};
+            const phone = contact.phone ? contact.phone.replace(/[^0-9]/g, '') : '';
+            
+            // Header Contacto
+            document.getElementById('header-psycho-contact').innerHTML = phone ? `
+                <a href="https://wa.me/${phone}" target="_blank" class="btn btn-sm btn-whatsapp fw-semibold rounded-pill">
+                    <i class="fa-brands fa-whatsapp me-1"></i> Contactar Psicólogo
+                </a>
+            ` : '';
+
+            // Card Portal Paciente
+            document.getElementById('patient-psycho-card').innerHTML = `
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <h5 class="mb-1 fw-bold">${contact.name || 'Atención Profesional'}</h5>
+                        <p class="mb-0 small text-muted">${contact.matricula || ''} | ${contact.address || ''}</p>
+                        <p class="mb-0 small text-muted">Email: ${contact.email || '-'}</p>
+                    </div>
+                    ${phone ? `<a href="https://wa.me/${phone}" target="_blank" class="btn btn-whatsapp mt-2 mt-sm-0"><i class="fa-brands fa-whatsapp me-1"></i> Mensaje Directo</a>` : ''}
+                </div>
+            `;
+        }
+
+        function renderSelectOptions() {
+            fillSelect('paciente-tipo', db.config.tiposPaciente);
+            fillSelect('filter-tipo-paciente', db.config.tiposPaciente, true);
+            fillSelect('paciente-patologia', db.config.patologias);
+            fillSelect('turno-tipo', db.config.tiposConsulta);
+            fillSelect('patient-turno-tipo', db.config.tiposConsulta);
+            fillSelect('turno-estado', db.config.estadosTurno);
+            fillSelect('filter-estado-turno', db.config.estadosTurno, true);
+            fillSelect('filter-patient-estado', db.config.estadosTurno, true);
+
+            const obrasSociales = [...new Set(db.pacientes.map(p => p.obraSocial).filter(Boolean))];
+            fillSelect('filter-os-paciente', obrasSociales, true);
+
+            const optPacientes = db.pacientes.map(p => `<option value="${p.id}">${p.nombre} (DNI: ${p.dni})</option>`).join('');
+            document.getElementById('turno-paciente').innerHTML = optPacientes;
+            document.getElementById('hc-paciente').innerHTML = optPacientes;
+            document.getElementById('patient-session-select').innerHTML = optPacientes;
+
+            const optTurnos = db.turnos.map(t => `<option value="${t.id}">Fecha: ${t.fecha.replace('T', ' ')}</option>`).join('');
+            document.getElementById('hc-turno').innerHTML = `<option value="">Sin Turno Asociado</option>` + optTurnos;
+        }
+
+        function fillSelect(elemId, arrayData, isFilter = false) {
+            let html = isFilter ? `<option value="">Todos</option>` : '';
+            html += arrayData.map(item => `<option value="${item}">${item}</option>`).join('');
+            document.getElementById(elemId).innerHTML = html;
+        }
+
+        function sortTable(tableKey, column) {
+            if(sortState[tableKey].col === column) {
+                sortState[tableKey].asc = !sortState[tableKey].asc;
+            } else {
+                sortState[tableKey].col = column;
+                sortState[tableKey].asc = true;
+            }
+            if(tableKey === 'pacientes') renderPacientes();
+            if(tableKey === 'turnos') renderTurnosAdmin();
+        }
+
+        // CRUD PACIENTES
+        function renderPacientes() {
+            const search = document.getElementById('search-paciente').value.toLowerCase();
+            const filterTipo = document.getElementById('filter-tipo-paciente').value;
+            const filterOS = document.getElementById('filter-os-paciente').value;
+
+            let filtered = db.pacientes.filter(p => 
+                (p.nombre.toLowerCase().includes(search) || p.dni.includes(search) || (p.obraSocial && p.obraSocial.toLowerCase().includes(search))) &&
+                (filterTipo === "" || p.tipo === filterTipo) &&
+                (filterOS === "" || p.obraSocial === filterOS)
+            );
+
+            const col = sortState.pacientes.col;
+            const asc = sortState.pacientes.asc;
+
+            filtered.sort((a, b) => {
+                let valA = (a[col] || '').toString().toLowerCase();
+                let valB = (b[col] || '').toString().toLowerCase();
+                return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+            });
+
+            let html = filtered.map(p => `
+                <tr>
+                    <td>${p.dni}</td>
+                    <td><strong>${p.nombre}</strong></td>
+                    <td>${p.fechaNacimiento || '-'}</td>
+                    <td><span class="badge bg-light text-dark border">${p.obraSocial || 'Particular'}</span></td>
+                    <td>
+                        <a href="https://wa.me/${p.whatsapp}" target="_blank" class="btn btn-sm btn-whatsapp rounded-circle"><i class="fa-brands fa-whatsapp"></i></a>
+                        <span class="small ms-1">${p.whatsapp}</span>
+                    </td>
+                    <td><span class="badge badge-pastel-tipo">${p.tipo}</span></td>
+                    <td><span class="badge badge-pastel-patologia">${p.patologia}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick="editPaciente(${p.id})"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="deletePaciente(${p.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('tbody-pacientes').innerHTML = html;
+        }
+
+        function savePaciente(e) {
+            e.preventDefault();
+            const id = document.getElementById('paciente-id').value;
+            const pacienteData = {
+                id: id ? parseInt(id) : Date.now(),
+                dni: document.getElementById('paciente-dni').value,
+                nombre: document.getElementById('paciente-nombre').value,
+                fechaNacimiento: document.getElementById('paciente-nacimiento').value,
+                obraSocial: document.getElementById('paciente-os').value,
+                whatsapp: document.getElementById('paciente-whatsapp').value.replace(/[^0-9]/g, ''),
+                tipo: document.getElementById('paciente-tipo').value,
+                patologia: document.getElementById('paciente-patologia').value
+            };
+
+            if(id) {
+                const idx = db.pacientes.findIndex(p => p.id == id);
+                db.pacientes[idx] = pacienteData;
+            } else {
+                db.pacientes.push(pacienteData);
+            }
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalPaciente')).hide();
+        }
+
+        function editPaciente(id) {
+            const p = db.pacientes.find(item => item.id === id);
+            document.getElementById('paciente-id').value = p.id;
+            document.getElementById('paciente-dni').value = p.dni;
+            document.getElementById('paciente-nombre').value = p.nombre;
+            document.getElementById('paciente-nacimiento').value = p.fechaNacimiento || '';
+            document.getElementById('paciente-os').value = p.obraSocial || '';
+            document.getElementById('paciente-whatsapp').value = p.whatsapp || '';
+            document.getElementById('paciente-tipo').value = p.tipo;
+            document.getElementById('paciente-patologia').value = p.patologia;
+            new bootstrap.Modal(document.getElementById('modalPaciente')).show();
+        }
+
+        function deletePaciente(id) {
+            if(confirm('¿Eliminar paciente?')) {
+                db.pacientes = db.pacientes.filter(p => p.id !== id);
+                saveDB();
+            }
+        }
+
+        function resetPacienteForm() {
+            document.getElementById('form-paciente').reset();
+            document.getElementById('paciente-id').value = '';
+        }
+
+        // CRUD TURNOS ADMIN
+        function renderTurnosAdmin() {
+            const search = document.getElementById('search-turno').value.toLowerCase();
+            const filterEstado = document.getElementById('filter-estado-turno').value;
+            const filterFecha = document.getElementById('filter-fecha-turno').value;
+
+            let preparedTurnos = db.turnos.map(t => {
+                const paciente = db.pacientes.find(p => p.id == t.pacienteId);
+                return {
+                    ...t,
+                    pacienteNombre: paciente ? paciente.nombre : 'Desconocido',
+                    pacienteWhatsapp: paciente ? paciente.whatsapp : ''
+                };
+            });
+
+            let filtered = preparedTurnos.filter(t => {
+                const matchName = t.pacienteNombre.toLowerCase().includes(search);
+                const matchEstado = filterEstado === "" || t.estado === filterEstado;
+                const matchFecha = filterFecha === "" || t.fecha.startsWith(filterFecha);
+                return matchName && matchEstado && matchFecha;
+            });
+
+            const col = sortState.turnos.col;
+            const asc = sortState.turnos.asc;
+
+            filtered.sort((a, b) => {
+                let valA = (a[col] !== undefined ? a[col] : '').toString().toLowerCase();
+                let valB = (b[col] !== undefined ? b[col] : '').toString().toLowerCase();
+                return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+            });
+
+            let html = filtered.map(t => `
+                <tr>
+                    <td><strong>${t.fecha.replace('T', ' ')} hs</strong></td>
+                    <td>${t.pacienteNombre}</td>
+                    <td><span class="badge badge-pastel-tipo">${t.tipo}</span></td>
+                    <td><strong>$${parseFloat(t.costo || 0).toLocaleString()}</strong></td>
+                    <td><span class="badge ${getBadgeColor(t.estado)}">${t.estado}</span></td>
+                    <td>
+                        ${t.pacienteWhatsapp ? `
+                            <button class="btn btn-sm btn-whatsapp rounded-pill px-2" onclick="sendWhatsappMsg(${t.id})">
+                                <i class="fa-brands fa-whatsapp me-1"></i> Notificar
+                            </button>
+                        ` : '<span class="text-muted small">Sin número</span>'}
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick="editTurnoAdmin(${t.id})"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteTurno(${t.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join('');
+            document.getElementById('tbody-turnos-admin').innerHTML = html;
+        }
+
+        function resetFilterTurnos() {
+            document.getElementById('search-turno').value = '';
+            document.getElementById('filter-estado-turno').value = '';
+            document.getElementById('filter-fecha-turno').value = '';
+            renderTurnosAdmin();
+        }
+
+        function getBadgeColor(estado) {
+            switch(estado) {
+                case 'Confirmado': return 'badge-pastel-confirmado';
+                case 'Pendiente': return 'badge-pastel-pendiente';
+                case 'Completado': return 'badge-pastel-completado';
+                case 'Cancelado': return 'badge-pastel-cancelado';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function sendWhatsappMsg(turnoId) {
+            const turno = db.turnos.find(t => t.id === turnoId);
+            if (!turno) return;
+            const paciente = db.pacientes.find(p => p.id === turno.pacienteId);
+            if (!paciente || !paciente.whatsapp) { alert('Sin número de WhatsApp'); return; }
+
+            const template = (db.config.msgTemplates && db.config.msgTemplates[turno.estado]) || "Hola {paciente}, tu turno es el {fecha} a las {hora} hs.";
+            const [fechaStr, horaStr] = turno.fecha.split('T');
+
+            let msg = template
+                .replace(/{paciente}/g, paciente.nombre)
+                .replace(/{fecha}/g, fechaStr)
+                .replace(/{hora}/g, horaStr || '')
+                .replace(/{tipo}/g, turno.tipo)
+                .replace(/{costo}/g, turno.costo || '0');
+
+            window.open(`https://wa.me/${paciente.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function saveTurnoAdmin(e) {
+            e.preventDefault();
+            const id = document.getElementById('turno-id').value;
+            const turnoData = {
+                id: id ? parseInt(id) : Date.now(),
+                pacienteId: parseInt(document.getElementById('turno-paciente').value),
+                fecha: document.getElementById('turno-fecha').value,
+                tipo: document.getElementById('turno-tipo').value,
+                costo: parseFloat(document.getElementById('turno-costo').value) || 0,
+                estado: document.getElementById('turno-estado').value
+            };
+
+            if(id) {
+                const idx = db.turnos.findIndex(t => t.id == id);
+                db.turnos[idx] = turnoData;
+            } else {
+                db.turnos.push(turnoData);
+            }
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalTurno')).hide();
+        }
+
+        function editTurnoAdmin(id) {
+            const t = db.turnos.find(item => item.id === id);
+            document.getElementById('turno-id').value = t.id;
+            document.getElementById('turno-paciente').value = t.pacienteId;
+            document.getElementById('turno-fecha').value = t.fecha;
+            document.getElementById('turno-tipo').value = t.tipo;
+            document.getElementById('turno-costo').value = t.costo || 0;
+            document.getElementById('turno-estado').value = t.estado;
+            new bootstrap.Modal(document.getElementById('modalTurno')).show();
+        }
+
+        function deleteTurno(id) {
+            if(confirm('¿Eliminar turno?')) {
+                db.turnos = db.turnos.filter(t => t.id !== id);
+                saveDB();
+            }
+        }
+
+        function resetTurnoForm() {
+            document.getElementById('form-turno').reset();
+            document.getElementById('turno-id').value = '';
+        }
+
+        // HISTORIAS CLÍNICAS
+        function renderHC() {
+            const search = document.getElementById('search-hc').value.toLowerCase();
+            const sort = document.getElementById('sort-hc').value;
+
+            let filtered = db.historias.filter(h => {
+                const p = db.pacientes.find(pac => pac.id == h.pacienteId);
+                return (p && p.nombre.toLowerCase().includes(search)) || h.observaciones.toLowerCase().includes(search);
+            });
+
+            filtered.sort((a,b) => sort === 'fecha-desc' ? new Date(b.fecha) - new Date(a.fecha) : new Date(a.fecha) - new Date(b.fecha));
+
+            let html = filtered.map(h => {
+                const paciente = db.pacientes.find(p => p.id == h.pacienteId);
+                return `
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-start border-4 border-info h-100">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold">${paciente ? paciente.nombre : 'Paciente'}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">Fecha: ${h.fecha}</h6>
+                            <p class="card-text">${h.observaciones}</p>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteHC(${h.id})"><i class="fa-solid fa-trash me-1"></i>Eliminar</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('container-hc').innerHTML = html;
+        }
+
+        function saveHC(e) {
+            e.preventDefault();
+            const hcData = {
+                id: Date.now(),
+                pacienteId: parseInt(document.getElementById('hc-paciente').value),
+                turnoId: document.getElementById('hc-turno').value ? parseInt(document.getElementById('hc-turno').value) : null,
+                fecha: new Date().toISOString().split('T')[0],
+                observaciones: document.getElementById('hc-observaciones').value
+            };
+            db.historias.push(hcData);
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalHC')).hide();
+        }
+
+        function deleteHC(id) {
+            if(confirm('¿Eliminar evolución?')) {
+                db.historias = db.historias.filter(h => h.id !== id);
+                saveDB();
+            }
+        }
+
+        function resetHCForm() { document.getElementById('form-hc').reset(); }
+
+        // PARÁMETROS CONFIGURABLES
+        function renderParamsList() {
+            const createList = (arr, key) => arr.map((item, i) => `
+                <li class="list-group-item d-flex justify-content-between align-items-center py-1">
+                    ${item}
+                    <button class="btn btn-sm btn-link text-danger" onclick="removeParam('${key}', ${i})"><i class="fa-solid fa-xmark"></i></button>
+                </li>
+            `).join('');
+
+            document.getElementById('list-tipos-paciente').innerHTML = createList(db.config.tiposPaciente, 'tiposPaciente');
+            document.getElementById('list-patologias').innerHTML = createList(db.config.patologias, 'patologias');
+            document.getElementById('list-tipos-consulta').innerHTML = createList(db.config.tiposConsulta, 'tiposConsulta');
+        }
+
+        function addParam(key, inputId) {
+            const val = document.getElementById(inputId).value.trim();
+            if(val) {
+                db.config[key].push(val);
+                document.getElementById(inputId).value = '';
+                saveDB();
+            }
+        }
+
+        function removeParam(key, index) {
+            db.config[key].splice(index, 1);
+            saveDB();
+        }
+
+        // PORTAL PACIENTE
+        function renderPatientPortal() {
+            const currentPatientId = parseInt(document.getElementById('patient-session-select').value);
+            if(!currentPatientId) return;
+
+            const filterEstado = document.getElementById('filter-patient-estado').value;
+            const sort = document.getElementById('sort-patient-turnos').value;
+
+            let turnos = db.turnos.filter(t => t.pacienteId === currentPatientId && (filterEstado === "" || t.estado === filterEstado));
+            turnos.sort((a,b) => sort === 'fecha-desc' ? new Date(b.fecha) - new Date(a.fecha) : new Date(a.fecha) - new Date(b.fecha));
+
+            let html = turnos.map(t => `
+                <tr>
+                    <td><strong>${t.fecha.replace('T', ' ')} hs</strong></td>
+                    <td>${t.tipo}</td>
+                    <td>$${parseFloat(t.costo || 0).toLocaleString()}</td>
+                    <td><span class="badge ${getBadgeColor(t.estado)}">${t.estado}</span></td>
+                    <td>
+                        ${t.estado !== 'Cancelado' ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelarTurnoPaciente(${t.id})">Cancelar</button>` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('tbody-patient-turnos').innerHTML = html;
+        }
+
+        function saveTurnoPaciente(e) {
+            e.preventDefault();
+            const currentPatientId = parseInt(document.getElementById('patient-session-select').value);
+            const nuevoTurno = {
+                id: Date.now(),
+                pacienteId: currentPatientId,
+                fecha: document.getElementById('patient-turno-fecha').value,
+                tipo: document.getElementById('patient-turno-tipo').value,
+                costo: parseFloat(document.getElementById('patient-turno-costo').value) || 0,
+                estado: "Pendiente"
+            };
+            db.turnos.push(nuevoTurno);
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalTurnoPaciente')).hide();
+        }
+
+        function cancelarTurnoPaciente(id) {
+            if(confirm('¿Cancelar turno?')) {
+                const t = db.turnos.find(item => item.id === id);
+                if(t) t.estado = 'Cancelado';
+                saveDB();
+            }
+        }
+
+        // ESTADÍSTICAS CHART.JS
+        let chartTurnos, chartPatologias, chartPatient;
+
+        function renderStatsAdmin() {
+            const countsEstado = db.config.estadosTurno.map(e => db.turnos.filter(t => t.estado === e).length);
+            if(chartTurnos) chartTurnos.destroy();
+            chartTurnos = new Chart(document.getElementById('chart-turnos-estado'), {
+                type: 'pie',
+                data: {
+                    labels: db.config.estadosTurno,
+                    datasets: [{ data: countsEstado, backgroundColor: ['#ffe5ec', '#b7e4c7', '#d8f3dc', '#f8d7da'] }]
+                }
+            });
+
+            const countsPat = db.config.patologias.map(p => db.pacientes.filter(pac => pac.patologia === p).length);
+            if(chartPatologias) chartPatologias.destroy();
+            chartPatologias = new Chart(document.getElementById('chart-pacientes-patologia'), {
+                type: 'bar',
+                data: {
+                    labels: db.config.patologias,
+                    datasets: [{ label: 'Pacientes', data: countsPat, backgroundColor: '#8ecae6' }]
+                }
+            });
+        }
+
+        function renderStatsPatient() {
+            const currentPatientId = parseInt(document.getElementById('patient-session-select').value);
+            const myTurnos = db.turnos.filter(t => t.pacienteId === currentPatientId);
+            const counts = db.config.estadosTurno.map(e => myTurnos.filter(t => t.estado === e).length);
+
+            if(chartPatient) chartPatient.destroy();
+            chartPatient = new Chart(document.getElementById('chart-patient-stats'), {
+                type: 'doughnut',
+                data: {
+                    labels: db.config.estadosTurno,
+                    datasets: [{ data: counts, backgroundColor: ['#ffe5ec', '#b7e4c7', '#d8f3dc', '#f8d7da'] }]
+                }
+            });
+        }
+
+        // EXPORT / IMPORT BACKUP JSON COMPLETO (DATOS + CONFIG)
+        function exportBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_consultorio_full_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importBackup(e) {
+            const fileReader = new FileReader();
+            fileReader.onload = function (event) {
+                try {
+                    db = JSON.parse(event.target.result);
+                    saveDB();
+                    alert('¡Backup importado con éxito incluyendo datos y configuración visual!');
+                } catch (err) {
+                    alert('Error: Archivo JSON no válido');
+                }
+            };
+            fileReader.readAsText(e.target.files[0]);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshAll();
+        });
+    </script>
+</body>
+</html>
